@@ -509,7 +509,7 @@
           <div class="foto-cuerpo">
             <input type="file" id="f-archivo" accept="image/*" />
             <div class="recorte" id="recorte" hidden>
-              <canvas id="recorte-canvas" width="360" height="360"></canvas>
+              <canvas id="recorte-canvas" width="300" height="300"></canvas>
               <div class="controles">
                 <label for="r-zoom">Zoom</label>
                 <input type="range" id="r-zoom" min="1" max="3" step="0.01" value="1" />
@@ -620,8 +620,10 @@
       const SITIO = "https://desarrollo-metrotec.github.io/";
 
       const EMPRESA = {
-        web: "https://metrotec.com.ar",
-        direccion: "José Roque Funes 1562 - Córdoba, Argentina",
+        web: "https://www.metrotec.com.ar",
+        webTexto: "www.metrotec.com.ar",
+        lema: "PROFESSIONAL CONSULTING",
+        direccion: "José Roque Funes 1562 · Córdoba, Argentina",
         mapa: "https://maps.google.com/?q=Jos%C3%A9+Roque+Funes+1562,+C%C3%B3rdoba,+Argentina",
         linkedin: "https://www.linkedin.com/company/metrotecsa/",
         instagram: "https://www.instagram.com/metrotecsa/",
@@ -673,7 +675,8 @@
       }
 
       // HTML de la firma. base = "" para la vista previa local, SITIO para exportar.
-      // Sin align en la tabla (flota y se desarma en las respuestas citadas) y sin alturas fijas.
+      // Sin align left/right en tablas (flotan y se desarman en las respuestas citadas).
+      // Curva, halos y foto redonda son CSS: Outlook de escritorio los muestra rectos.
       function armarFirma(d, base) {
         const img = (archivo) => base + "img/" + archivo;
         const F = "font-family:'Segoe UI',Arial,Helvetica,sans-serif;";
@@ -683,33 +686,43 @@
           .map((s) => esc(s.trim()))
           .filter(Boolean)
           .join("<br>");
-        const foto = /^https:\/\//i.test(d.foto) ? d.foto : img("sin-foto.png");
+        const foto = /^https:\/\//i.test(d.foto) ? d.foto : img("sin-foto-gris.png");
+        const ALTO = 224;
+
+        // Circulo concentrico: halos translucidos alrededor de la foto
+        const halo = (tam, alfa, contenido) =>
+          `${T} width="${tam}" style="width:${tam}px;margin:0 auto;"><tr><td width="${tam}" height="${tam}" align="center" valign="middle" style="width:${tam}px;height:${tam}px;padding:0;border-radius:${tam / 2}px;background-color:rgba(255,255,255,${alfa});">${contenido}</td></tr></table>`;
 
         const fila = (icono, alt, href, texto) =>
-          `<tr><td width="22" valign="middle" style="width:22px;padding:0 0 6px 0;"><img src="${img(icono)}" width="22" height="22" alt="${alt}" style="display:block;border:0;"></td>` +
-          `<td valign="middle" style="padding:0 0 6px 8px;${F}font-size:12px;line-height:16px;color:#444444;white-space:nowrap;"><a href="${href}" style="color:#444444;text-decoration:none;">${texto}</a></td></tr>`;
+          `<tr><td width="18" valign="middle" style="width:18px;padding:0 0 8px 0;"><img src="${img(icono)}" width="18" height="18" alt="${alt}" style="display:block;border:0;"></td>` +
+          `<td valign="middle" style="padding:0 0 8px 10px;${F}font-size:13px;line-height:18px;color:#4b4b4b;white-space:nowrap;"><a href="${href}" style="color:#4b4b4b;text-decoration:none;">${texto}</a></td></tr>`;
 
         let filas = "";
-        if (d.telefono) filas += fila("icono-telefono.png", "Tel", "tel:" + telHref(d.telefono), esc(d.telefono));
-        if (d.email) filas += fila("icono-email.png", "Email", "mailto:" + esc(d.email), esc(d.email));
-        filas += fila("icono-ubicacion.png", "Direccion", EMPRESA.mapa, esc(EMPRESA.direccion));
+        if (d.telefono) filas += fila("linea-telefono.png", "Tel", "tel:" + telHref(d.telefono), esc(d.telefono));
+        if (d.email) filas += fila("linea-email.png", "Email", "mailto:" + esc(d.email), esc(d.email));
+        filas += fila("linea-ubicacion.png", "Direccion", EMPRESA.mapa, esc(EMPRESA.direccion));
+        filas += fila("linea-web.png", "Web", EMPRESA.web, EMPRESA.webTexto);
+
+        const fotoImg = `<a href="${EMPRESA.web}" style="text-decoration:none;"><img src="${esc(foto)}" width="112" height="112" alt="${esc(d.nombre)}" style="display:block;width:112px;height:112px;margin:0 auto;border:3px solid #ffffff;border-radius:59px;"></a>`;
 
         const html =
-          `${T} width="600" style="width:600px;border-collapse:collapse;"><tr>` +
-          // Bloque naranja: cargo, MetroTec y foto
-          `<td width="270" valign="middle" bgcolor="#f68920" style="width:270px;padding:0;background-color:#f68920;background-image:linear-gradient(90deg,#f68920,#ef4129);border-radius:0 75px 75px 0;">` +
-          `${T} width="270" style="width:270px;border-collapse:collapse;"><tr>` +
-          `<td width="140" valign="top" style="width:116px;padding:16px 8px 0 16px;${F}font-size:15px;line-height:19px;font-weight:bold;color:#ffffff;">${cargo}</td>` +
-          `<td width="130" rowspan="2" valign="middle" align="center" style="width:120px;padding:15px 10px 15px 0;"><a href="${EMPRESA.web}" style="text-decoration:none;"><img src="${esc(foto)}" width="120" height="120" alt="${esc(d.nombre)}" style="display:block;width:120px;height:120px;border:0;border-radius:60px;"></a></td>` +
-          `</tr><tr><td valign="bottom" style="padding:0 0 14px 16px;${F}font-size:19px;line-height:22px;font-weight:bold;color:#ffffff;letter-spacing:0.5px;">MetroTec</td></tr></table></td>` +
-          // Datos de contacto, redes y TOTVS
-          `<td width="330" valign="middle" style="width:308px;padding:0 0 0 22px;">` +
-          `${T} width="308" style="width:308px;border-collapse:collapse;">` +
-          `<tr><td style="padding:0 0 6px 0;border-bottom:1px solid #e4e4e7;${F}font-size:19px;line-height:24px;font-weight:bold;color:#1a1a1a;">${esc(d.nombre)}</td></tr>` +
-          `<tr><td style="padding:10px 0 0 0;">${T} style="border-collapse:collapse;">${filas}</table></td></tr>` +
-          `<tr><td style="padding:4px 0 0 0;">${T} width="100%" style="border-collapse:collapse;"><tr>` +
-          `<td width="24" valign="middle"><a href="${EMPRESA.linkedin}" style="text-decoration:none;"><img src="${img("icono-linkedin.png")}" width="24" height="24" alt="LinkedIn" style="display:block;border:0;"></a></td>` +
-          `<td width="30" valign="middle" style="padding-left:6px;"><a href="${EMPRESA.instagram}" style="text-decoration:none;"><img src="${img("icono-instagram.png")}" width="24" height="24" alt="Instagram" style="display:block;border:0;"></a></td>` +
+          `${T} width="620" style="width:620px;"><tr>` +
+          // Panel naranja con borde curvo: foto, MetroTec y lema
+          `<td width="230" height="${ALTO}" valign="top" align="center" bgcolor="#f68920" style="width:214px;height:${ALTO}px;padding:0 10px 0 6px;background-color:#f68920;background-image:linear-gradient(90deg,#f68920,#ef4129);border-top-left-radius:12px;border-bottom-left-radius:12px;border-top-right-radius:56px ${ALTO}px;">` +
+          `${T} width="214" style="width:214px;"><tr><td align="center" style="padding:14px 0 0 0;">` +
+          halo(156, 0.1, halo(134, 0.16, fotoImg)) +
+          `</td></tr><tr><td align="center" style="padding:9px 0 12px 0;font-size:0;line-height:0;">` +
+          `<img src="${img("logo-metrotec-blanco.png")}" width="170" height="33" alt="MetroTec" style="display:block;margin:0 auto;border:0;${F}font-size:18px;font-weight:bold;color:#ffffff;"></td></tr></table></td>` +
+          // Nombre, cargo, contacto, redes y TOTVS
+          `<td width="390" valign="middle" style="width:360px;padding:0 0 0 30px;">` +
+          `${T} width="360" style="width:360px;">` +
+          `<tr><td style="padding:0;${F}font-size:25px;line-height:31px;font-weight:bold;color:#1f1f1f;">${esc(d.nombre)}</td></tr>` +
+          `<tr><td style="padding:2px 0 0 0;${F}font-size:14px;line-height:19px;font-weight:bold;color:#f07a2b;">${cargo}</td></tr>` +
+          `<tr><td style="padding:9px 0 14px 0;">${T} width="58" style="width:58px;"><tr><td width="58" height="3" bgcolor="#f68920" style="width:58px;height:3px;font-size:0;line-height:0;border-radius:2px;background-color:#f68920;background-image:linear-gradient(90deg,#f68920,#ef4129);">&nbsp;</td></tr></table></td></tr>` +
+          `<tr><td style="padding:0;">${T}>${filas}</table></td></tr>` +
+          `<tr><td style="padding:4px 0 0 0;">${T} width="100%"><tr>` +
+          `<td width="26" valign="middle"><a href="${EMPRESA.linkedin}" style="text-decoration:none;"><img src="${img("red-linkedin.png")}" width="26" height="26" alt="LinkedIn" style="display:block;border:0;"></a></td>` +
+          `<td width="36" valign="middle" style="padding-left:10px;"><a href="${EMPRESA.instagram}" style="text-decoration:none;"><img src="${img("red-instagram.png")}" width="26" height="26" alt="Instagram" style="display:block;border:0;"></a></td>` +
           `<td align="right" valign="middle" style="text-align:right;font-size:0;line-height:0;"><img src="${img("logo-totvs.png")}" width="100" height="24" alt="TOTVS" style="border:0;vertical-align:middle;"></td>` +
           `</tr></table></td></tr></table></td></tr></table>`;
 
@@ -717,7 +730,7 @@
       }
 
       function textoPlano(d) {
-        return [d.nombre, d.cargo.replace(/;/g, " "), d.telefono, d.email, EMPRESA.direccion, "MetroTec"]
+        return [d.nombre, d.cargo.replace(/;/g, " "), d.telefono, d.email, EMPRESA.direccion, EMPRESA.webTexto, "MetroTec"]
           .filter(Boolean)
           .join("\n");
       }
@@ -890,12 +903,6 @@
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(im, sx, sy, lado, lado, 0, 0, S, S);
         ctx.restore();
-        // Aro blanco translucido, ya dentro del PNG
-        ctx.strokeStyle = "rgba(255,255,255,0.55)";
-        ctx.lineWidth = 9;
-        ctx.beginPath();
-        ctx.arc(S / 2, S / 2, S / 2 - 4.5, 0, Math.PI * 2);
-        ctx.stroke();
       }
 
       function cargarArchivo(ev) {

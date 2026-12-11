@@ -30,6 +30,7 @@ const COLORES = {
   linkedin: "#0a66c2",
   sinFoto: "#9ca3af",
   totvs: "#0b2b33",
+  acento: "#f07a2b",
 };
 
 const GLIFOS = {
@@ -51,6 +52,9 @@ const GLIFOS = {
   persona: {
     trazo: ["M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2", "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"],
   },
+  web: {
+    trazo: ["M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z", "M2 12h20", "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"],
+  },
 };
 
 function lienzo(ancho, alto) {
@@ -70,12 +74,12 @@ function rectRedondeado(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function dibujarGlifo(ctx, glifo, centro, tam, grosor) {
+function dibujarGlifo(ctx, glifo, centro, tam, grosor, color = "#ffffff") {
   ctx.save();
   ctx.translate(centro - tam / 2, centro - tam / 2);
   ctx.scale(tam / 24, tam / 24);
-  ctx.strokeStyle = "#ffffff";
-  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
   ctx.lineWidth = grosor;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -107,6 +111,25 @@ function iconoRed(glifo, fondo) {
   return c;
 }
 
+// Diseno 2: glifo de linea naranja sin fondo, y redes en cuadrado naranja.
+function iconoLinea(glifo) {
+  const s = 18 * ESCALA;
+  const c = lienzo(s, s);
+  dibujarGlifo(c.getContext("2d"), glifo, s / 2, s * 0.9, 1.9, COLORES.acento);
+  return c;
+}
+
+function iconoRedNaranja(glifo) {
+  const s = 26 * ESCALA;
+  const c = lienzo(s, s);
+  const ctx = c.getContext("2d");
+  rectRedondeado(ctx, 0, 0, s, s, s * 0.2);
+  ctx.fillStyle = COLORES.acento;
+  ctx.fill();
+  dibujarGlifo(ctx, glifo, s / 2, s * 0.56, 2);
+  return c;
+}
+
 function fondoInstagram(ctx, s) {
   const g = ctx.createRadialGradient(s * 0.3, s * 1.07, 0, s * 0.3, s * 1.07, s * 1.3);
   g.addColorStop(0, "#fdf497");
@@ -131,6 +154,51 @@ function sinFoto() {
   ctx.beginPath();
   ctx.arc(s / 2, s / 2, s / 2 - ctx.lineWidth / 2, 0, Math.PI * 2);
   ctx.stroke();
+  return c;
+}
+
+// Diseno 2: silueta gris llena; el aro blanco lo pone la firma con CSS.
+function sinFotoGris() {
+  const s = 100 * ESCALA;
+  const c = lienzo(s, s);
+  const ctx = c.getContext("2d");
+  ctx.beginPath();
+  ctx.arc(s / 2, s / 2, s / 2, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = "#e5e7eb";
+  ctx.fillRect(0, 0, s, s);
+  ctx.fillStyle = "#a1a1aa";
+  ctx.beginPath();
+  ctx.arc(s * 0.5, s * 0.38, s * 0.17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(s * 0.5, s * 0.9, s * 0.3, s * 0.27, 0, 0, Math.PI * 2);
+  ctx.fill();
+  return c;
+}
+
+// Logo MetroTec monocromo blanco para el panel naranja (fuente: metrotec.com.ar/img/logo-horizontal-w.png).
+// Onda naranja -> blanco; cuadro gris -> blanco translucido; texto ya es blanco.
+function logoMetrotecBlanco(img) {
+  const ancho = 170 * ESCALA;
+  const alto = Math.round(ancho * img.height / img.width);
+  const c = lienzo(ancho, alto);
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, ancho, alto);
+  const datos = ctx.getImageData(0, 0, ancho, alto);
+  const p = datos.data;
+  for (let i = 0; i < p.length; i += 4) {
+    if (p[i + 3] === 0) continue;
+    const max = Math.max(p[i], p[i + 1], p[i + 2]);
+    const min = Math.min(p[i], p[i + 1], p[i + 2]);
+    const saturado = max - min > 60;
+    const blanco = min > 235;
+    let alfa = p[i + 3];
+    if (!saturado && !blanco) alfa = Math.round(alfa * 0.32);
+    p[i] = 255; p[i + 1] = 255; p[i + 2] = 255; p[i + 3] = alfa;
+  }
+  ctx.putImageData(datos, 0, 0);
   return c;
 }
 
@@ -198,8 +266,16 @@ function publicar(resultado) {
   document.getElementById("out").textContent = JSON.stringify(salida);
 }
 
-const img = new Image();
-img.onload = () => {
+function cargar(src) {
+  return new Promise((ok, mal) => {
+    const i = new Image();
+    i.onload = () => ok(i);
+    i.onerror = mal;
+    i.src = src;
+  });
+}
+
+Promise.all([cargar("totvs-original.png"), cargar("metrotec-original-w.png")]).then(([img, imgMetrotec]) => {
   publicar({
     "icono-telefono": iconoContacto(GLIFOS.telefono),
     "icono-email": iconoContacto(GLIFOS.email),
@@ -208,9 +284,16 @@ img.onload = () => {
     "icono-instagram": iconoRed(GLIFOS.instagram, fondoInstagram),
     "sin-foto": sinFoto(),
     "logo-totvs": logoTotvs(img),
+    "linea-telefono": iconoLinea(GLIFOS.telefono),
+    "linea-email": iconoLinea(GLIFOS.email),
+    "linea-ubicacion": iconoLinea(GLIFOS.ubicacion),
+    "linea-web": iconoLinea(GLIFOS.web),
+    "red-linkedin": iconoRedNaranja(GLIFOS.linkedin),
+    "red-instagram": iconoRedNaranja(GLIFOS.instagram),
+    "sin-foto-gris": sinFotoGris(),
+    "logo-metrotec-blanco": logoMetrotecBlanco(imgMetrotec),
   });
-};
-img.src = "totvs-original.png";
+});
 </script>
 </body>
 </html>
