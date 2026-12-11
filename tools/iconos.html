@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Iconos de la firma</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; margin: 24px; background: #f4f4f5; color: #1a1a1a; }
+  h1 { font-size: 18px; }
+  p { font-size: 13px; color: #555; max-width: 640px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 16px; }
+  .item { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; text-align: center; font-size: 12px; }
+  .item img { display: block; margin: 0 auto 8px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
+  .item a { color: #ef4129; }
+</style>
+</head>
+<body>
+<h1>Iconos de la firma de correo</h1>
+<p>
+  Genera los PNG que usa la firma (carpeta <code>img/</code>) a 3x de su tamano en pantalla.
+  Para cambiar un color, editar <code>COLORES</code>, recargar y descargar el icono.
+  Glifos: Feather Icons (licencia MIT).
+</p>
+<div class="grid" id="grid"></div>
+<pre id="out" style="display:none"></pre>
+
+<script>
+const ESCALA = 3;
+const COLORES = {
+  contacto: "#ef4129",
+  linkedin: "#0a66c2",
+  sinFoto: "#9ca3af",
+  totvs: "#0b2b33",
+};
+
+const GLIFOS = {
+  telefono: {
+    trazo: ["M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"],
+  },
+  email: {
+    trazo: ["M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z", "M22 6l-10 7L2 6"],
+  },
+  ubicacion: {
+    trazo: ["M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z", "M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"],
+  },
+  linkedin: {
+    relleno: ["M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z", "M2 9h4v12H2z", "M6 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"],
+  },
+  instagram: {
+    trazo: ["M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5z", "M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z", "M17.5 6.5h.01"],
+  },
+  persona: {
+    trazo: ["M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2", "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"],
+  },
+};
+
+function lienzo(ancho, alto) {
+  const c = document.createElement("canvas");
+  c.width = ancho;
+  c.height = alto;
+  return c;
+}
+
+function rectRedondeado(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function dibujarGlifo(ctx, glifo, centro, tam, grosor) {
+  ctx.save();
+  ctx.translate(centro - tam / 2, centro - tam / 2);
+  ctx.scale(tam / 24, tam / 24);
+  ctx.strokeStyle = "#ffffff";
+  ctx.fillStyle = "#ffffff";
+  ctx.lineWidth = grosor;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  (glifo.trazo || []).forEach((d) => ctx.stroke(new Path2D(d)));
+  (glifo.relleno || []).forEach((d) => ctx.fill(new Path2D(d)));
+  ctx.restore();
+}
+
+function iconoContacto(glifo) {
+  const s = 22 * ESCALA;
+  const c = lienzo(s, s);
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = COLORES.contacto;
+  ctx.beginPath();
+  ctx.arc(s / 2, s / 2, s / 2, 0, Math.PI * 2);
+  ctx.fill();
+  dibujarGlifo(ctx, glifo, s / 2, s * 0.52, 2.2);
+  return c;
+}
+
+function iconoRed(glifo, fondo) {
+  const s = 24 * ESCALA;
+  const c = lienzo(s, s);
+  const ctx = c.getContext("2d");
+  rectRedondeado(ctx, 0, 0, s, s, s * 0.22);
+  ctx.fillStyle = fondo(ctx, s);
+  ctx.fill();
+  dibujarGlifo(ctx, glifo, s / 2, s * 0.58, 2);
+  return c;
+}
+
+function fondoInstagram(ctx, s) {
+  const g = ctx.createRadialGradient(s * 0.3, s * 1.07, 0, s * 0.3, s * 1.07, s * 1.3);
+  g.addColorStop(0, "#fdf497");
+  g.addColorStop(0.05, "#fdf497");
+  g.addColorStop(0.45, "#fd5949");
+  g.addColorStop(0.6, "#d6249f");
+  g.addColorStop(0.9, "#285aeb");
+  return g;
+}
+
+function sinFoto() {
+  const s = 120 * ESCALA;
+  const c = lienzo(s, s);
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = COLORES.sinFoto;
+  ctx.beginPath();
+  ctx.arc(s / 2, s / 2, s / 2, 0, Math.PI * 2);
+  ctx.fill();
+  dibujarGlifo(ctx, GLIFOS.persona, s / 2, s * 0.5, 1.6);
+  ctx.strokeStyle = "rgba(255,255,255,0.55)";
+  ctx.lineWidth = 3 * ESCALA;
+  ctx.beginPath();
+  ctx.arc(s / 2, s / 2, s / 2 - ctx.lineWidth / 2, 0, Math.PI * 2);
+  ctx.stroke();
+  return c;
+}
+
+// Logo TOTVS: el simbolo del avatar (fondo blanco -> transparente) + la palabra TOTVS.
+function logoTotvs(img) {
+  const src = lienzo(img.width, img.height);
+  const sctx = src.getContext("2d");
+  sctx.drawImage(img, 0, 0);
+  const datos = sctx.getImageData(0, 0, src.width, src.height);
+  let x0 = src.width, y0 = src.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < src.height; y++) {
+    for (let x = 0; x < src.width; x++) {
+      const i = (y * src.width + x) * 4;
+      const lum = (datos.data[i] + datos.data[i + 1] + datos.data[i + 2]) / 3;
+      if (lum < 200) {
+        x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+      }
+    }
+  }
+  const alto = 24 * ESCALA;
+  const altoSimbolo = alto * 0.92;
+  const anchoSimbolo = altoSimbolo * (x1 - x0 + 1) / (y1 - y0 + 1);
+  const fuente = `900 ${Math.round(alto * 0.9)}px "Segoe UI Black", "Segoe UI", Arial, sans-serif`;
+  const medir = lienzo(10, 10).getContext("2d");
+  medir.font = fuente;
+  const separacion = alto * 0.22;
+  const anchoTexto = Math.ceil(medir.measureText("TOTVS").width);
+  const c = lienzo(Math.ceil(anchoSimbolo + separacion + anchoTexto + 2), alto);
+  const ctx = c.getContext("2d");
+
+  const tmp = lienzo(src.width, src.height);
+  const tctx = tmp.getContext("2d");
+  const salida = tctx.createImageData(src.width, src.height);
+  const r = parseInt(COLORES.totvs.slice(1, 3), 16);
+  const g = parseInt(COLORES.totvs.slice(3, 5), 16);
+  const b = parseInt(COLORES.totvs.slice(5, 7), 16);
+  for (let i = 0; i < datos.data.length; i += 4) {
+    const lum = (datos.data[i] + datos.data[i + 1] + datos.data[i + 2]) / 3;
+    const alfa = Math.max(0, Math.min(255, Math.round((255 - lum) * 255 / (255 - 30))));
+    salida.data[i] = r; salida.data[i + 1] = g; salida.data[i + 2] = b; salida.data[i + 3] = alfa;
+  }
+  tctx.putImageData(salida, 0, 0);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(tmp, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, (alto - altoSimbolo) / 2, anchoSimbolo, altoSimbolo);
+
+  ctx.fillStyle = COLORES.totvs;
+  ctx.font = fuente;
+  ctx.textBaseline = "middle";
+  ctx.fillText("TOTVS", anchoSimbolo + separacion, alto / 2 + alto * 0.04);
+  return c;
+}
+
+function publicar(resultado) {
+  const grid = document.getElementById("grid");
+  const salida = {};
+  Object.entries(resultado).forEach(([nombre, c]) => {
+    const url = c.toDataURL("image/png");
+    salida[nombre + ".png"] = url;
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `<img src="${url}" width="${c.width / ESCALA}" height="${c.height / ESCALA}"><div>${nombre}.png<br>${c.width / ESCALA} x ${c.height / ESCALA} px</div><a download="${nombre}.png" href="${url}">Descargar</a>`;
+    grid.appendChild(div);
+  });
+  document.getElementById("out").textContent = JSON.stringify(salida);
+}
+
+const img = new Image();
+img.onload = () => {
+  publicar({
+    "icono-telefono": iconoContacto(GLIFOS.telefono),
+    "icono-email": iconoContacto(GLIFOS.email),
+    "icono-ubicacion": iconoContacto(GLIFOS.ubicacion),
+    "icono-linkedin": iconoRed(GLIFOS.linkedin, () => COLORES.linkedin),
+    "icono-instagram": iconoRed(GLIFOS.instagram, fondoInstagram),
+    "sin-foto": sinFoto(),
+    "logo-totvs": logoTotvs(img),
+  });
+};
+img.src = "totvs-original.png";
+</script>
+</body>
+</html>
